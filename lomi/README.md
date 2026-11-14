@@ -147,7 +147,7 @@ More test cards: [Sandbox payments](https://docs.lomi.africa/start/sandbox-payme
 
 - Module not installed or not active
 - Secret key empty for the current mode (test/live)
-- Shop or cart currency is not XOF, USD, or EUR
+- Shop or cart currency is not XOF, USD, EUR, GBP, CAD, XAF, GHS, KES, MAD, or ZAR
 - Currency not allowed for lomi. in **Payment → Preferences**
 - Cart missing address or shipping step incomplete
 

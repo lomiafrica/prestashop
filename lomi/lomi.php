@@ -534,7 +534,7 @@ class Lomi extends PaymentModule
         $currencyIso = is_array($currency) && !empty($currency['iso_code'])
             ? strtoupper((string) $currency['iso_code'])
             : '';
-        $allowedCurrencies = array('XOF', 'USD', 'EUR');
+        $allowedCurrencies = array('XOF', 'USD', 'EUR', 'GBP', 'CAD', 'XAF', 'GHS', 'KES', 'MAD', 'ZAR');
         $isHttps = Tools::usingSecureMode();
 
         $checks = array(
@@ -557,7 +557,7 @@ class Lomi extends PaymentModule
                 'status' => in_array($currencyIso, $allowedCurrencies, true) ? 'ok' : 'error',
                 'message' => in_array($currencyIso, $allowedCurrencies, true)
                     ? $currencyIso
-                    : $this->trans('Must be XOF, USD, or EUR.', array(), 'Modules.Lomi.Admin'),
+                    : $this->trans('Must be XOF, USD, EUR, GBP, CAD, XAF, GHS, KES, MAD, or ZAR.', array(), 'Modules.Lomi.Admin'),
             ),
             array(
                 'label' => $this->trans('HTTPS', array(), 'Modules.Lomi.Admin'),
@@ -668,7 +668,7 @@ class Lomi extends PaymentModule
     }
 
     /**
-     * Lomi checkout supports XOF, USD, EUR.
+     * Lomi checkout supports XOF, USD, EUR, GBP, CAD, XAF, GHS, KES, MAD, and ZAR.
      *
      * @param Cart $cart
      *
@@ -678,7 +678,7 @@ class Lomi extends PaymentModule
     {
         $currency_order = new Currency($cart->id_currency);
         $iso = strtoupper($currency_order->iso_code);
-        $allowed = array('XOF', 'USD', 'EUR');
+        $allowed = array('XOF', 'USD', 'EUR', 'GBP', 'CAD', 'XAF', 'GHS', 'KES', 'MAD', 'ZAR');
 
         return in_array($iso, $allowed, true);
     }
