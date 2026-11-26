@@ -534,7 +534,7 @@ class Lomi extends PaymentModule
         $currencyIso = is_array($currency) && !empty($currency['iso_code'])
             ? strtoupper((string) $currency['iso_code'])
             : '';
-        $allowedCurrencies = array('XOF', 'USD', 'EUR', 'GBP', 'CAD', 'XAF', 'GHS', 'KES', 'MAD', 'ZAR');
+        $allowedCurrencies = array('XOF', 'USD', 'EUR', 'GBP', 'CAD', 'XAF', 'GHS', 'KES', 'MAD', 'ZAR', 'NGN', 'BWP', 'GMD', 'LSL', 'MGA', 'MWK', 'NAD', 'RWF', 'ZMW');
         $isHttps = Tools::usingSecureMode();
 
         $checks = array(
@@ -678,7 +678,7 @@ class Lomi extends PaymentModule
     {
         $currency_order = new Currency($cart->id_currency);
         $iso = strtoupper($currency_order->iso_code);
-        $allowed = array('XOF', 'USD', 'EUR', 'GBP', 'CAD', 'XAF', 'GHS', 'KES', 'MAD', 'ZAR');
+        $allowed = array('XOF', 'USD', 'EUR', 'GBP', 'CAD', 'XAF', 'GHS', 'KES', 'MAD', 'ZAR', 'NGN', 'BWP', 'GMD', 'LSL', 'MGA', 'MWK', 'NAD', 'RWF', 'ZMW');
 
         return in_array($iso, $allowed, true);
     }
