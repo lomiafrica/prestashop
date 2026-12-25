@@ -3,9 +3,6 @@
       {l s='Your order on %s is complete.' sprintf=[$shop_name] d='Modules.Lomi.Shop'}
     </p>
     <p>
-      {l s='We have also sent you this information by e-mail.' d='Modules.Lomi.Shop'}
-    </p>
-    <p>
       {l s='Reference:' d='Modules.Lomi.Shop'} <strong>{$reference|escape:'html'}</strong>
     </p>
     <p>

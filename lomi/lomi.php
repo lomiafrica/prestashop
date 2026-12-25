@@ -484,9 +484,7 @@ class Lomi extends PaymentModule
     {
         if (Tools::isSubmit('btnSubmit')) {
             Configuration::updateValue('LOMI_TEST_SECRETKEY', Tools::getValue('LOMI_TEST_SECRETKEY'));
-            Configuration::updateValue('LOMI_TEST_PUBLICKEY', Tools::getValue('LOMI_TEST_PUBLICKEY'));
             Configuration::updateValue('LOMI_LIVE_SECRETKEY', Tools::getValue('LOMI_LIVE_SECRETKEY'));
-            Configuration::updateValue('LOMI_LIVE_PUBLICKEY', Tools::getValue('LOMI_LIVE_PUBLICKEY'));
             Configuration::updateValue('LOMI_MODE', (int) Tools::getValue('LOMI_MODE'));
             Configuration::updateValue('LOMI_TEST_WEBHOOK_SECRET', Tools::getValue('LOMI_TEST_WEBHOOK_SECRET'));
             Configuration::updateValue('LOMI_LIVE_WEBHOOK_SECRET', Tools::getValue('LOMI_LIVE_WEBHOOK_SECRET'));
@@ -511,7 +509,6 @@ class Lomi extends PaymentModule
         $this->context->smarty->assign(
             array(
                 'lomi_webhook_url' => $this->context->link->getModuleLink('lomi', 'webhook', array(), true),
-                'lomi_module_logo' => __PS_BASE_URI__ . 'modules/' . $this->name . '/views/img/pay-with-lomi.webp',
                 'lomi_setup_health' => $this->getSetupHealthChecks(),
             )
         );
@@ -523,11 +520,12 @@ class Lomi extends PaymentModule
     }
 
     /**
+     * Setup checks that need the merchant's attention. Passing checks are not returned.
+     *
      * @return array<int, array{label:string,status:string,message:string}>
      */
     protected function getSetupHealthChecks()
     {
-        $testMode = (int) Configuration::get('LOMI_MODE') === 1;
         $secret = trim($this->getSecretKey());
         $webhookSecret = trim($this->getWebhookSecret());
         $currency = Currency::getCurrency((int) Configuration::get('PS_CURRENCY_DEFAULT'));
@@ -535,59 +533,47 @@ class Lomi extends PaymentModule
             ? strtoupper((string) $currency['iso_code'])
             : '';
         $allowedCurrencies = array('XOF', 'USD', 'EUR', 'GBP', 'CAD', 'XAF', 'GHS', 'KES', 'MAD', 'ZAR', 'NGN', 'BWP', 'GMD', 'LSL', 'MGA', 'MWK', 'NAD', 'RWF', 'ZMW');
-        $isHttps = Tools::usingSecureMode();
 
-        $checks = array(
-            array(
-                'label' => $this->trans('API secret key', array(), 'Modules.Lomi.Admin'),
-                'status' => $secret !== '' ? 'ok' : 'error',
-                'message' => $secret !== ''
-                    ? $this->trans('Configured', array(), 'Modules.Lomi.Admin')
-                    : $this->trans('Missing — add your test or live secret key below.', array(), 'Modules.Lomi.Admin'),
-            ),
-            array(
-                'label' => $this->trans('Webhook signing secret', array(), 'Modules.Lomi.Admin'),
-                'status' => $webhookSecret !== '' ? 'ok' : 'warning',
-                'message' => $webhookSecret !== ''
-                    ? $this->trans('Configured', array(), 'Modules.Lomi.Admin')
-                    : $this->trans('Recommended — required to verify PAYMENT_SUCCEEDED and REFUND_COMPLETED webhooks.', array(), 'Modules.Lomi.Admin'),
-            ),
-            array(
-                'label' => $this->trans('Store currency', array(), 'Modules.Lomi.Admin'),
-                'status' => in_array($currencyIso, $allowedCurrencies, true) ? 'ok' : 'error',
-                'message' => in_array($currencyIso, $allowedCurrencies, true)
-                    ? $currencyIso
-                    : $this->trans('Must be XOF, USD, EUR, GBP, CAD, XAF, GHS, KES, MAD, or ZAR.', array(), 'Modules.Lomi.Admin'),
-            ),
-            array(
-                'label' => $this->trans('HTTPS', array(), 'Modules.Lomi.Admin'),
-                'status' => $isHttps ? 'ok' : 'warning',
-                'message' => $isHttps
-                    ? $this->trans('Enabled', array(), 'Modules.Lomi.Admin')
-                    : $this->trans('Not detected — use HTTPS in production.', array(), 'Modules.Lomi.Admin'),
-            ),
-            array(
-                'label' => $this->trans('Test mode', array(), 'Modules.Lomi.Admin'),
-                'status' => $testMode ? 'warning' : 'ok',
-                'message' => $testMode
-                    ? $this->trans('Sandbox API active', array(), 'Modules.Lomi.Admin')
-                    : $this->trans('Live API active', array(), 'Modules.Lomi.Admin'),
-            ),
-            array(
-                'label' => $this->trans('Webhook URL', array(), 'Modules.Lomi.Admin'),
-                'status' => 'ok',
-                'message' => $this->trans('Copy the URL below into Dashboard → Webhooks.', array(), 'Modules.Lomi.Admin'),
-            ),
-        );
+        $checks = array();
 
-        if ($secret !== '') {
-            $connection = $this->getApiClient()->getMe();
+        if ($secret === '') {
             $checks[] = array(
-                'label' => $this->trans('API connection', array(), 'Modules.Lomi.Admin'),
-                'status' => !empty($connection['ok']) ? 'ok' : 'error',
-                'message' => !empty($connection['ok'])
-                    ? $this->trans('GET /me succeeded', array(), 'Modules.Lomi.Admin')
-                    : (isset($connection['error']) ? (string) $connection['error'] : $this->trans('Could not reach lomi. API.', array(), 'Modules.Lomi.Admin')),
+                'label' => $this->trans('API secret key', array(), 'Modules.Lomi.Admin'),
+                'status' => 'error',
+                'message' => $this->trans('Add your test or live secret key below.', array(), 'Modules.Lomi.Admin'),
+            );
+        } else {
+            $connection = $this->getApiClient()->getMe();
+            if (empty($connection['ok'])) {
+                $checks[] = array(
+                    'label' => $this->trans('API connection', array(), 'Modules.Lomi.Admin'),
+                    'status' => 'error',
+                    'message' => isset($connection['error']) ? (string) $connection['error'] : $this->trans('Could not reach lomi. API.', array(), 'Modules.Lomi.Admin'),
+                );
+            }
+        }
+
+        if ($webhookSecret === '') {
+            $checks[] = array(
+                'label' => $this->trans('Webhook signing secret', array(), 'Modules.Lomi.Admin'),
+                'status' => 'warning',
+                'message' => $this->trans('Add the webhook secret below so payment notifications can be verified.', array(), 'Modules.Lomi.Admin'),
+            );
+        }
+
+        if (!in_array($currencyIso, $allowedCurrencies, true)) {
+            $checks[] = array(
+                'label' => $this->trans('Store currency', array(), 'Modules.Lomi.Admin'),
+                'status' => 'error',
+                'message' => $this->trans('lomi. does not support %s. Supported currencies: %s.', array($currencyIso, implode(', ', $allowedCurrencies)), 'Modules.Lomi.Admin'),
+            );
+        }
+
+        if (!Tools::usingSecureMode()) {
+            $checks[] = array(
+                'label' => $this->trans('HTTPS', array(), 'Modules.Lomi.Admin'),
+                'status' => 'warning',
+                'message' => $this->trans('Not detected. Use HTTPS in production.', array(), 'Modules.Lomi.Admin'),
             );
         }
 
@@ -709,11 +695,6 @@ class Lomi extends PaymentModule
                     ),
                     array(
                         'type' => 'text',
-                        'label' => $this->trans('Test public key (optional)', array(), 'Modules.Lomi.Admin'),
-                        'name' => 'LOMI_TEST_PUBLICKEY',
-                    ),
-                    array(
-                        'type' => 'text',
                         'label' => $this->trans('Test webhook secret', array(), 'Modules.Lomi.Admin'),
                         'name' => 'LOMI_TEST_WEBHOOK_SECRET',
                     ),
@@ -721,11 +702,6 @@ class Lomi extends PaymentModule
                         'type' => 'text',
                         'label' => $this->trans('Live secret key', array(), 'Modules.Lomi.Admin'),
                         'name' => 'LOMI_LIVE_SECRETKEY',
-                    ),
-                    array(
-                        'type' => 'text',
-                        'label' => $this->trans('Live public key (optional)', array(), 'Modules.Lomi.Admin'),
-                        'name' => 'LOMI_LIVE_PUBLICKEY',
                     ),
                     array(
                         'type' => 'text',
@@ -765,9 +741,7 @@ class Lomi extends PaymentModule
     {
         return array(
             'LOMI_TEST_SECRETKEY' => Tools::getValue('LOMI_TEST_SECRETKEY', Configuration::get('LOMI_TEST_SECRETKEY')),
-            'LOMI_TEST_PUBLICKEY' => Tools::getValue('LOMI_TEST_PUBLICKEY', Configuration::get('LOMI_TEST_PUBLICKEY')),
             'LOMI_LIVE_SECRETKEY' => Tools::getValue('LOMI_LIVE_SECRETKEY', Configuration::get('LOMI_LIVE_SECRETKEY')),
-            'LOMI_LIVE_PUBLICKEY' => Tools::getValue('LOMI_LIVE_PUBLICKEY', Configuration::get('LOMI_LIVE_PUBLICKEY')),
             'LOMI_MODE' => (int) Tools::getValue('LOMI_MODE', Configuration::get('LOMI_MODE') === false ? 1 : Configuration::get('LOMI_MODE')),
             'LOMI_TEST_WEBHOOK_SECRET' => Tools::getValue('LOMI_TEST_WEBHOOK_SECRET', Configuration::get('LOMI_TEST_WEBHOOK_SECRET')),
             'LOMI_LIVE_WEBHOOK_SECRET' => Tools::getValue('LOMI_LIVE_WEBHOOK_SECRET', Configuration::get('LOMI_LIVE_WEBHOOK_SECRET')),

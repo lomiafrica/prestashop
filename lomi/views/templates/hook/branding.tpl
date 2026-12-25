@@ -26,8 +26,4 @@
 			</div>
 		{/if}
 	</div>
-	<p class="wc-lomi-checkout-branding__hint">
-		<span class="wc-lomi-checkout-branding__hint-icon" aria-hidden="true"></span>
-		{l s='Secure hosted checkout on lomi.' d='Modules.Lomi.Shop'}
-	</p>
 </div>
